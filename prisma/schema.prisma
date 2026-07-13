@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  PATIENT
+  DOCTOR
+}
+
+enum ConsultationStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  doctorProfile         DoctorProfile?
+  patientConsultations  Consultation[] @relation("PatientConsultations")
+  doctorConsultations   Consultation[] @relation("DoctorConsultations")
+  sentMessages          Message[]      @relation("MessageSender")
+
+  @@map("users")
+}
+
+model DoctorProfile {
+  id                Int    @id @default(autoincrement())
+  userId            Int    @unique
+  specialization    String
+  yearsOfExperience Int
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("doctor_profiles")
+}
+
+model Consultation {
+  id        Int                @id @default(autoincrement())
+  patientId Int
+  doctorId  Int
+  status    ConsultationStatus @default(PENDING)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  // Relations
+  patient  User      @relation("PatientConsultations", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor   User      @relation("DoctorConsultations",  fields: [doctorId],  references: [id])
+  messages Message[]
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@map("consultations")
+}
+
+model Message {
+  id             Int      @id @default(autoincrement())
+  consultationId Int
+  senderId       Int
+  message        String   @db.Text
+  createdAt      DateTime @default(now())
+
+  // Relations
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([consultationId])
+  @@index([senderId])
+  @@map("messages")
+}
