@@ -1,0 +1,349 @@
+{
+  "info": {
+    "_postman_id": "doctor-patient-consultation-api",
+    "name": "Doctor-Patient Consultation API",
+    "description": "Complete Postman collection for the Doctor-Patient Consultation REST API.\n\nSetup:\n1. Set `baseUrl` variable to `http://localhost:5000`\n2. The login request automatically stores the JWT in the `token` collection variable via a test script.\n3. All protected routes use `{{token}}` as the Bearer token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "JWT — auto-populated by the Login request test script"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Verify the API server is running."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register — Patient",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Patient\",\n  \"email\": \"john.patient@example.com\",\n  \"password\": \"Password123!\",\n  \"role\": \"PATIENT\"\n}"
+            },
+            "description": "Register a new patient account.\n\nExpected: 201 Created\nError (duplicate email): 409 Conflict\nError (invalid fields): 400 Bad Request"
+          },
+          "response": []
+        },
+        {
+          "name": "Register — Doctor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dr. New Doctor\",\n  \"email\": \"new.doctor@example.com\",\n  \"password\": \"Password123!\",\n  \"role\": \"DOCTOR\",\n  \"specialization\": \"Dermatology\",\n  \"yearsOfExperience\": 7\n}"
+            },
+            "description": "Register a new doctor account with optional DoctorProfile fields.\n\nExpected: 201 Created"
+          },
+          "response": []
+        },
+        {
+          "name": "Login — Patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set('token', body.data.token);",
+                  "    console.log('✅ Token saved to collection variable');",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "description": "Login as a seeded patient. JWT is automatically saved to the `token` variable.\n\nExpected: 200 OK with { token, user }\nError: 401 Unauthorized"
+          },
+          "response": []
+        },
+        {
+          "name": "Login — Doctor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.data && body.data.token) {",
+                  "    pm.collectionVariables.set('token', body.data.token);",
+                  "    console.log('✅ Doctor token saved');",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dr.smith@example.com\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "description": "Login as seeded doctor Dr. Smith. JWT saved to token variable."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["profile"]
+            },
+            "description": "Get the logged-in user's profile (no password). If DOCTOR, includes DoctorProfile.\n\nExpected: 200 OK\nError: 401 Unauthorized (bad/missing token)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Doctors",
+      "item": [
+        {
+          "name": "GET /doctors",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/doctors",
+              "host": ["{{baseUrl}}"],
+              "path": ["doctors"]
+            },
+            "description": "List all doctors with their profiles. Public endpoint.\n\nExpected: 200 OK with array of doctors"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /doctors/:id",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/doctors/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["doctors", "1"]
+            },
+            "description": "Get a single doctor by ID. Public endpoint.\n\nExpected: 200 OK\nError: 404 (not found or not a doctor)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Consultations",
+      "item": [
+        {
+          "name": "POST /consultations (as Patient)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consultations",
+              "host": ["{{baseUrl}}"],
+              "path": ["consultations"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": 1\n}"
+            },
+            "description": "Create a consultation request. Requires PATIENT role token.\n\nExpected: 201 Created (status=PENDING)\nError: 403 (if doctor attempts this)\nError: 404 (doctorId not found / not a doctor)\nError: 400 (validation)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /consultations",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consultations?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["consultations"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "List consultations for the logged-in user (patient or doctor). Paginated.\n\nExpected: 200 OK with { consultations, pagination }"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /consultations/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consultations/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["consultations", "1"]
+            },
+            "description": "Get a single consultation. Only assigned patient/doctor can view.\n\nExpected: 200 OK\nError: 403 (not assigned)\nError: 404 (not found)"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /consultations/:id/status (PENDING→ACTIVE)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consultations/1/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["consultations", "1", "status"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "description": "Update consultation status. Requires DOCTOR role token (must be assigned doctor).\n\nValid transitions only:\n  PENDING → ACTIVE\n  ACTIVE → COMPLETED\n\nExpected: 200 OK\nError: 400 (invalid transition or already COMPLETED)\nError: 403 (not the assigned doctor)"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /consultations/:id/status (ACTIVE→COMPLETED)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consultations/1/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["consultations", "1", "status"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+            },
+            "description": "Move consultation from ACTIVE to COMPLETED. Doctor token required."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "POST /consultations/:id/messages",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consultations/1/messages",
+              "host": ["{{baseUrl}}"],
+              "path": ["consultations", "1", "messages"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hello doctor, I have been experiencing chest pain for 3 days.\"\n}"
+            },
+            "description": "Send a message. Consultation must be ACTIVE. Sender must be assigned patient or doctor.\n\nExpected: 201 Created\nError: 400 (consultation not ACTIVE)\nError: 403 (not assigned to this consultation)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /consultations/:id/messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consultations/1/messages?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["consultations", "1", "messages"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Get paginated messages for a consultation (chronological ASC). Includes sender name + role.\n\nExpected: 200 OK with { messages, pagination }\nError: 403 (not assigned)\nError: 404 (consultation not found)"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
