@@ -21,3 +21,7 @@ Thumbs.db
 # Build artifacts
 dist/
 build/
+
+# Postman workspace files
+.postman/
+postman/
